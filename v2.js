@@ -352,7 +352,7 @@
       const r = document.createElement('tr');
       r.className = 'gpa__row';
       r.innerHTML = '<td class="gpa__n"></td>'
-        + `<td><select aria-label="Học kỳ">${Array.from({ length: 12 }, (_, i) => `<option value="${i + 1}">Kỳ ${i + 1}</option>`).join('')}</select></td>`
+        + `<td><select aria-label="Học kỳ">${Array.from({ length: 8 }, (_, i) => `<option value="${i + 1}">Kỳ ${i + 1}</option>`).join('')}</select></td>`
         + '<td><input type="text" class="gpa__name" aria-label="Tên môn" placeholder="Tên môn"></td>'
         + '<td><input type="number" class="gpa__cr" min="0" max="20" step="1" inputmode="numeric" aria-label="Số tín chỉ" placeholder="TC"></td>'
         + '<td><input type="text" class="gpa__score" inputmode="decimal" aria-label="Điểm hệ 10" placeholder="Hệ 10"></td>'
@@ -373,11 +373,12 @@
       const vals = $('[data-gpa-sumv]', root);
       const all = sumUp(list);
       const cells = [
-        ['CPA (thang 4)', all.cr ? vn(round(all.g4, 2), 2) : '–', 'is-key'],
-        ['CPA (thang 10)', all.cr ? vn(round(all.g10, 1), 1) : '–'],
+        ['CPA (thang điểm 4)', all.cr ? vn(round(all.g4, 2), 2) : '–', 'is-key'],
+        ['CPA (thang điểm 10)', all.cr ? vn(round(all.g10, 1), 1) : '–'],
         ['Tổng tín chỉ', String(all.cr)],
       ];
-      const lastTerm = Math.max(2, ...list.map((x) => x.term));
+      // Always the whole programme: 8 terms and 4 years, so later years can be planned too
+      const lastTerm = 8;
       for (let t = 1; t <= lastTerm; t++) {
         const items = list.filter((x) => x.term === t);
         cells.push([`GPA kỳ ${t}`, items.length ? vn(round(sumUp(items).g4, 2), 2) : '–']);
@@ -385,6 +386,10 @@
       for (let y = 1; y <= Math.ceil(lastTerm / 2); y++) {
         const items = list.filter((x) => Math.ceil(x.term / 2) === y);
         cells.push([`GPA năm ${y}`, items.length ? vn(round(sumUp(items).g4, 2), 2) : '–', 'is-year']);
+      }
+      for (let y = 1; y <= 4; y++) {
+        const upto = list.filter((x) => Math.ceil(x.term / 2) <= y);
+        cells.push([`CPA đến hết năm ${y}`, upto.length ? vn(round(sumUp(upto).g4, 2), 2) : '–', 'is-year']);
       }
       head.textContent = '';
       vals.textContent = '';
