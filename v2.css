@@ -284,3 +284,34 @@ body { top: 0 !important; }
 .gpa__need b { font-size: 1.5rem; color: var(--head); }
 .gpa__side .fine { margin-top: 8px; }
 @media (max-width: 900px) { .gpa__grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* GPA sheet, tabbed by year: big totals, year tabs, two term tables side by side, summary per year */
+.gpa__grid--one { grid-template-columns: minmax(0, 420px); margin-top: 22px; }
+.gpa__top { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+.gpa__stat { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; text-align: center; }
+.gpa__stat span { display: block; font-size: .8125rem; font-weight: 700; color: var(--ink-2); }
+.gpa__stat b { display: block; font-size: 1.5rem; color: var(--head); font-variant-numeric: tabular-nums; }
+.gpa__stat.is-key { background: var(--amber-tint); }
+.gpa__stat.is-key b { font-size: 2rem; }
+.gpa__tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; border-bottom: 2px solid var(--line); }
+.gpa__tabs [role="tab"] { border: 0; background: none; padding: 9px 18px; font: inherit; font-weight: 700; color: var(--ink-2); cursor: pointer; border-bottom: 3px solid transparent; margin-bottom: -2px; }
+.gpa__tabs [role="tab"][aria-selected="true"] { color: var(--head); border-bottom-color: #f5b400; background: var(--amber-tint); }
+.gpa__clear { margin-left: auto; align-self: center; }
+.gpa__terms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-bottom: 22px; }
+.gpa__term[hidden] { display: none; }
+.gpa__term h4 { margin: 0 0 6px; font-size: 1rem; color: var(--head); }
+.gpa__term .chip { margin-top: 8px; }
+.gpa__term .gpa__name { min-width: 90px; }
+.gpa__term .gpa__cr { width: 52px; }
+.gpa__term .gpa__score { width: 64px; }
+.gpa__term .gpa__res { width: 46px; }
+.gpa__term tfoot th { text-align: left; }
+.gpa__sumt td, .gpa__sumt tbody th { padding: 8px 10px; text-align: center; font-weight: 600; cursor: pointer; }
+.gpa__sumt tbody th { text-align: left; color: var(--head); }
+.gpa__sumt tr.is-on th, .gpa__sumt tr.is-on td { background: var(--amber-tint); }
+.gpa__sumt td:last-child { font-weight: 800; color: var(--head); }
+@media (max-width: 760px) {
+  .gpa__terms { grid-template-columns: minmax(0, 1fr); }
+  .gpa__top { grid-template-columns: 1fr 1fr; }
+  .gpa__stat.is-key { grid-column: 1 / -1; }
+}

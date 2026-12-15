@@ -341,65 +341,51 @@
   (() => {
     const root = $('[data-gpa]');
     if (!root) return;
-    const rows = $('[data-gpa-rows]', root);
+    const termsBox = $('[data-gpa-terms]', root);
+    const tabs = $$('[data-gpa-tab]', root);
     const side = $('[data-gpa-target]', root);
     const q = (a) => side.querySelector(a);
-    const HINT = 'Đã nhập điểm ở bảng bên trái thì ô tín chỉ đã tích lũy và CPA tự lấy theo bảng (chữ mờ); gõ số vào ô để dùng số của bạn.';
+    const HINT = 'Đã nhập điểm ở các bảng kỳ thì ô tín chỉ đã tích lũy và CPA tự lấy theo đó (chữ mờ); gõ số vào ô để dùng số của bạn.';
+    const ROWS = 6;
     let sheet = { cr: 0, g4: NaN };
-    const number = () => $$('.gpa__row', rows).forEach((r, i) => { $('.gpa__n', r).textContent = i + 1; });
-    function addRow() {
-      const last = rows.lastElementChild;
+    let year = 1;
+    // One card per term, like the spreadsheet's term blocks: course, credits, score, letter, 4-point, then the term GPA at the foot
+    function addRow(tbody) {
       const r = document.createElement('tr');
       r.className = 'gpa__row';
-      r.innerHTML = '<td class="gpa__n"></td>'
-        + `<td><select aria-label="Học kỳ">${Array.from({ length: 8 }, (_, i) => `<option value="${i + 1}">Kỳ ${i + 1}</option>`).join('')}</select></td>`
-        + '<td><input type="text" class="gpa__name" aria-label="Tên môn" placeholder="Tên môn"></td>'
+      r.innerHTML = '<td><input type="text" class="gpa__name" aria-label="Tên môn" placeholder="Tên môn"></td>'
         + '<td><input type="number" class="gpa__cr" min="0" max="20" step="1" inputmode="numeric" aria-label="Số tín chỉ" placeholder="TC"></td>'
         + '<td><input type="text" class="gpa__score" inputmode="decimal" aria-label="Điểm hệ 10" placeholder="Hệ 10"></td>'
         + '<td class="gpa__res gpa__letter">–</td><td class="gpa__res gpa__g4">–</td>'
         + '<td><button type="button" aria-label="Xóa môn này">×</button></td>';
-      if (last) $('select', r).value = $('select', last).value;
-      $('button', r).addEventListener('click', () => { r.remove(); number(); calc(); });
-      rows.append(r);
-      number();
+      $('button', r).addEventListener('click', () => { r.remove(); calc(); });
+      tbody.append(r);
     }
+    for (let t = 1; t <= 8; t++) {
+      const sec = document.createElement('section');
+      sec.className = 'gpa__term';
+      sec.dataset.term = t;
+      sec.innerHTML = `<h4>Kỳ ${t}</h4><div class="gpa__scroll"><table class="gpa__tbl"><thead><tr><th scope="col">Môn học</th><th scope="col">TC</th><th scope="col">Điểm 10</th><th scope="col">Chữ</th><th scope="col">Hệ 4</th><th scope="col"><span class="sr-only">Xóa</span></th></tr></thead><tbody></tbody>`
+        + `<tfoot><tr><th scope="row">GPA kỳ ${t}</th><td data-term-cr>0</td><td></td><td></td><td data-term-g4>–</td><td></td></tr></tfoot></table></div>`
+        + '<button type="button" class="chip" data-term-add>+ Thêm môn</button>';
+      const body = $('tbody', sec);
+      for (let i = 0; i < ROWS; i++) addRow(body);
+      $('[data-term-add]', sec).addEventListener('click', () => addRow(body));
+      termsBox.append(sec);
+    }
+    function showYear(y) {
+      year = y;
+      tabs.forEach((b) => { const on = Number(b.dataset.gpaTab) === y; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; });
+      $$('.gpa__term', termsBox).forEach((s) => { s.hidden = Math.ceil(Number(s.dataset.term) / 2) !== y; });
+    }
+    tabs.forEach((b) => b.addEventListener('click', () => showYear(Number(b.dataset.gpaTab))));
     const sumUp = (list) => {
       const cr = list.reduce((t, x) => t + x.c, 0);
       return { cr, g4: list.reduce((t, x) => t + x.c * x.g4, 0) / cr, g10: list.reduce((t, x) => t + x.c * x.g10, 0) / cr };
     };
-    function summary(list) {
-      // One horizontal row like the spreadsheet: CPA first, then every term up to the last one used, then each year
-      const head = $('[data-gpa-sumh]', root);
-      const vals = $('[data-gpa-sumv]', root);
-      const all = sumUp(list);
-      const cells = [
-        ['CPA (thang điểm 4)', all.cr ? vn(round(all.g4, 2), 2) : '–', 'is-key'],
-        ['CPA (thang điểm 10)', all.cr ? vn(round(all.g10, 1), 1) : '–'],
-        ['Tổng tín chỉ', String(all.cr)],
-      ];
-      // Always the whole programme: 8 terms and 4 years, so later years can be planned too
-      const lastTerm = 8;
-      for (let t = 1; t <= lastTerm; t++) {
-        const items = list.filter((x) => x.term === t);
-        cells.push([`GPA kỳ ${t}`, items.length ? vn(round(sumUp(items).g4, 2), 2) : '–']);
-      }
-      for (let y = 1; y <= Math.ceil(lastTerm / 2); y++) {
-        const items = list.filter((x) => Math.ceil(x.term / 2) === y);
-        cells.push([`GPA năm ${y}`, items.length ? vn(round(sumUp(items).g4, 2), 2) : '–', 'is-year']);
-      }
-      for (let y = 1; y <= 4; y++) {
-        const upto = list.filter((x) => Math.ceil(x.term / 2) <= y);
-        cells.push([`CPA đến hết năm ${y}`, upto.length ? vn(round(sumUp(upto).g4, 2), 2) : '–', 'is-year']);
-      }
-      head.textContent = '';
-      vals.textContent = '';
-      cells.forEach(([h, v, cls]) => {
-        const th = document.createElement('th'); th.scope = 'col'; th.textContent = h; if (cls) th.className = cls; head.append(th);
-        const td = document.createElement('td'); td.textContent = v; if (cls) td.className = cls; vals.append(td);
-      });
-    }
+    const show = (list) => (list.length ? vn(round(sumUp(list).g4, 2), 2) : '–');
     function target() {
-      // Credits done and current CPA come from the course table unless the student types their own numbers
+      // Credits done and current CPA come from the term tables unless the student types their own numbers
       const accBox = q('[data-t-acc]');
       const curBox = q('[data-t-cur]');
       accBox.placeholder = sheet.cr ? String(sheet.cr) : '70';
@@ -424,32 +410,58 @@
     }
     function calc() {
       const list = [];
-      $$('.gpa__row', rows).forEach((r) => {
-        const c = num($('.gpa__cr', r));
-        const box = $('.gpa__score', r);
-        const g10 = num(box);
-        const valid = g10 >= 0 && g10 <= 10;
-        box.toggleAttribute('aria-invalid', box.value.trim() !== '' && !valid);
-        const grade = valid ? SCALE.find(([min]) => round(g10, 1) >= min) : null;
-        $('.gpa__letter', r).textContent = grade ? grade[1] : '–';
-        $('.gpa__g4', r).textContent = grade ? vn(grade[2], 1) : '–';
-        if (c > 0 && grade) list.push({ term: Number($('select', r).value), c, g10: round(g10, 1), g4: grade[2] });
+      $$('.gpa__term', termsBox).forEach((sec) => {
+        const term = Number(sec.dataset.term);
+        const mine = [];
+        $$('.gpa__row', sec).forEach((r) => {
+          const c = num($('.gpa__cr', r));
+          const box = $('.gpa__score', r);
+          const g10 = num(box);
+          const valid = g10 >= 0 && g10 <= 10;
+          box.toggleAttribute('aria-invalid', box.value.trim() !== '' && !valid);
+          const grade = valid ? SCALE.find(([min]) => round(g10, 1) >= min) : null;
+          $('.gpa__letter', r).textContent = grade ? grade[1] : '–';
+          $('.gpa__g4', r).textContent = grade ? vn(grade[2], 1) : '–';
+          if (c > 0 && grade) mine.push({ term, c, g10: round(g10, 1), g4: grade[2] });
+        });
+        list.push(...mine);
+        $('[data-term-cr]', sec).textContent = mine.reduce((t, x) => t + x.c, 0);
+        $('[data-term-g4]', sec).textContent = show(mine);
       });
       const all = sumUp(list);
       $('[data-gpa-out]', root).textContent = all.cr ? vn(round(all.g4, 2), 2) : '–';
       $('[data-gpa-out10]', root).textContent = all.cr ? vn(round(all.g10, 1), 1) : '–';
-      $('[data-gpa-raw]', root).textContent = all.cr ? `${vn(all.g4, 4)} / ${vn(all.g10, 4)}` : '–';
       $('[data-gpa-cr]', root).textContent = all.cr;
-      summary(list);
+      // Summary: one line per year, with the running CPA up to the end of that year
+      const tb = $('[data-gpa-sum]', root);
+      tb.textContent = '';
+      for (let y = 1; y <= 4; y++) {
+        const inYear = list.filter((x) => Math.ceil(x.term / 2) === y);
+        const cells = [`Năm ${y}`, String(inYear.reduce((t, x) => t + x.c, 0)), show(list.filter((x) => x.term === 2 * y - 1)), show(list.filter((x) => x.term === 2 * y)), show(inYear), show(list.filter((x) => Math.ceil(x.term / 2) <= y))];
+        const tr = document.createElement('tr');
+        if (y === year) tr.className = 'is-on';
+        cells.forEach((v, i) => { const c = document.createElement(i ? 'td' : 'th'); if (!i) c.scope = 'row'; c.textContent = v; tr.append(c); });
+        tr.addEventListener('click', () => { showYear(y); calc(); });
+        tb.append(tr);
+      }
       sheet = all;
       target();
     }
-    rows.addEventListener('input', calc);
-    rows.addEventListener('change', calc);
+    termsBox.addEventListener('input', calc);
+    termsBox.addEventListener('keydown', (e) => {
+      // Enter moves down the same column, like a spreadsheet
+      if (e.key !== 'Enter' || e.target.tagName !== 'INPUT') return;
+      e.preventDefault();
+      const tr = e.target.closest('tr');
+      const col = [...tr.querySelectorAll('input')].indexOf(e.target);
+      let next = tr.nextElementSibling;
+      if (!next) { addRow(tr.parentElement); next = tr.nextElementSibling; }
+      const box = next.querySelectorAll('input')[col];
+      if (box) box.focus();
+    });
     side.addEventListener('input', target);
-    $('[data-gpa-add]', root).addEventListener('click', addRow);
-    $('[data-gpa-clear]', root).addEventListener('click', () => { rows.textContent = ''; for (let i = 0; i < 4; i++) addRow(); calc(); });
-    for (let i = 0; i < 4; i++) addRow();
+    $('[data-gpa-clear]', root).addEventListener('click', () => { $$('.gpa__row input', termsBox).forEach((i) => { i.value = ''; }); calc(); });
+    showYear(1);
     calc();
   })();
 

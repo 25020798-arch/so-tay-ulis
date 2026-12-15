@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css?v=1.9.4">
 <link rel="stylesheet" href="map.css?v=4">
 <link rel="stylesheet" href="content.css?v=3">
-<link rel="stylesheet" href="v2.css?v=5">
+<link rel="stylesheet" href="v2.css?v=5x">
 <link rel="stylesheet" href="v3.css">
 <script>
 document.documentElement.classList.add('js');
@@ -1240,27 +1240,27 @@ document.documentElement.classList.add('js');
     <div class="wrap unit__body">
       <div class="block">
         <h3 id="gpa" tabindex="-1">Bảng tính GPA và GPA cần đạt</h3>
-        <p class="lead">Một bảng duy nhất, xếp ngang như trang tính: mỗi hàng là một môn (kỳ, tên môn, số tín chỉ, điểm hệ 10), công cụ tự quy đổi sang điểm chữ và thang 4. Hàng kết quả phía trên cho CPA, GPA của cả 8 kỳ và 4 năm học, và CPA dự tính đến hết từng năm (nhập môn dự kiến của các kỳ sau để xem trước); ô <b>GPA cần đạt</b> bên cạnh lấy luôn số tín chỉ và CPA từ bảng. Kết quả chỉ để tham khảo; điểm chính thức xem trên Portal.</p>
+        <p class="lead">Chọn năm học, nhập môn vào bảng của từng kỳ (tên môn, số tín chỉ, điểm hệ 10). Công cụ tự đổi sang điểm chữ và thang 4, tính GPA từng kỳ ở chân bảng, rồi GPA năm và CPA đến hết mỗi năm ở bảng tổng hợp. Môn chưa học thì nhập điểm dự kiến để xem trước cả 4 năm. Kết quả chỉ để tham khảo; điểm chính thức xem trên Portal.</p>
         <div class="gpa" data-gpa>
-          <div class="gpa__sum" role="status" aria-live="polite">
-            <table class="gpa__sumtbl"><thead><tr data-gpa-sumh></tr></thead><tbody><tr data-gpa-sumv></tr></tbody></table>
+          <div class="gpa__top" role="status" aria-live="polite">
+            <div class="gpa__stat is-key"><span>CPA (thang điểm 4)</span><b data-gpa-out>–</b></div>
+            <div class="gpa__stat"><span>CPA (thang điểm 10)</span><b data-gpa-out10>–</b></div>
+            <div class="gpa__stat"><span>Tổng tín chỉ</span><b data-gpa-cr>0</b></div>
           </div>
-          <div class="gpa__grid">
-            <div class="gpa__main">
-              <p class="gpa__cap"><b>Bảng điểm các môn</b> <span class="fine">Điểm hệ 10 làm tròn đến 1 chữ số thập phân. Chỉ nhập các môn có tính GPA. Tên môn không bắt buộc.</span></p>
-              <div class="gpa__scroll">
-                <table class="gpa__tbl">
-                  <thead><tr><th scope="col">#</th><th scope="col">Kỳ</th><th scope="col">Tên môn học</th><th scope="col">Số tín chỉ</th><th scope="col">Điểm hệ 10</th><th scope="col">Điểm chữ</th><th scope="col">Hệ 4</th><th scope="col"><span class="sr-only">Xóa</span></th></tr></thead>
-                  <tbody data-gpa-rows></tbody>
-                  <tfoot><tr><th scope="row" colspan="3">Tổng / CPA</th><td data-gpa-cr>0</td><td data-gpa-out10>–</td><td></td><td data-gpa-out>–</td><td></td></tr></tfoot>
-                </table>
-              </div>
-              <div class="gpa__bar">
-                <button type="button" class="chip" data-gpa-add>+ Thêm môn</button>
-                <button type="button" class="chip" data-gpa-clear>Xóa hết</button>
-                <span class="fine">Chưa làm tròn: <span data-gpa-raw>–</span></span>
-              </div>
-            </div>
+          <div class="gpa__tabs" role="tablist" aria-label="Năm học">
+            <button type="button" role="tab" aria-selected="true" data-gpa-tab="1">Năm 1</button>
+            <button type="button" role="tab" aria-selected="false" data-gpa-tab="2">Năm 2</button>
+            <button type="button" role="tab" aria-selected="false" data-gpa-tab="3">Năm 3</button>
+            <button type="button" role="tab" aria-selected="false" data-gpa-tab="4">Năm 4</button>
+            <button type="button" class="chip gpa__clear" data-gpa-clear>Xóa hết</button>
+          </div>
+          <div class="gpa__terms" data-gpa-terms></div>
+          <p class="gpa__cap"><b>Tổng hợp theo năm</b> <span class="fine">Bấm vào một năm để mở bảng của năm đó.</span></p>
+          <div class="gpa__scroll"><table class="gpa__tbl gpa__sumt">
+            <thead><tr><th scope="col">Năm</th><th scope="col">Tín chỉ</th><th scope="col">GPA kỳ 1</th><th scope="col">GPA kỳ 2</th><th scope="col">GPA năm</th><th scope="col">CPA đến hết năm</th></tr></thead>
+            <tbody data-gpa-sum></tbody>
+          </table></div>
+          <div class="gpa__grid gpa__grid--one">
             <div class="gpa__side" data-gpa-target>
               <p class="gpa__cap" id="gpa-can-dat" tabindex="-1"><b>GPA cần đạt</b></p>
               <table class="gpa__tbl gpa__tgt">
@@ -1273,7 +1273,7 @@ document.documentElement.classList.add('js');
                   <tr class="gpa__need"><th scope="row">Trung bình mỗi môn còn lại cần đạt</th><td><b data-t-out>–</b></td></tr>
                 </tbody>
               </table>
-              <p class="fine" data-t-note>Đã nhập điểm ở bảng bên trái thì ô tín chỉ đã tích lũy và CPA tự lấy theo bảng (chữ mờ); gõ số vào ô để dùng số của bạn.</p>
+              <p class="fine" data-t-note>Đã nhập điểm ở các bảng kỳ thì ô tín chỉ đã tích lũy và CPA tự lấy theo bảng (chữ mờ); gõ số vào ô để dùng số của bạn.</p>
             </div>
           </div>
           <details class="gpa__scale"><summary>Bảng quy đổi điểm dùng trong công cụ</summary>
@@ -1356,6 +1356,6 @@ document.documentElement.classList.add('js');
 <script src="ai-direct.js?v=1"></script>
 <script src="chat-en.js?v=6"></script>
 <script src="chat.js?v=18"></script>
-<script src="v2.js?v=6"></script>
+<script src="v2.js?v=7"></script>
 </body>
 </html>
