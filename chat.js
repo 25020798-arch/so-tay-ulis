@@ -344,8 +344,33 @@
   // Real AI answer through the Netlify function; any failure falls back to the keyword answers below.
   // Where the AI function lives: same site by default, or another host named in <meta name="ulis-api"> (GitHub Pages has no functions)
   const API = (document.querySelector('meta[name="ulis-api"]') || {}).content || '';
-  const AI_ON = /^https?:$/.test(location.protocol) && (API || !/\.github\.io$/.test(location.hostname) && location.hostname !== 'chanvokiem.id.vn') && !/[?&]noai/.test(location.search);
+  const KEY = window.ULIS_GEMINI_KEY || '';
+  const AI_ON = /^https?:$/.test(location.protocol) && (KEY || API || !/\.github\.io$/.test(location.hostname) && location.hostname !== 'chanvokiem.id.vn') && !/[?&]noai/.test(location.search);
   const aiHistory = [];
+  // With a key in ai-key.js (hosts with no server) the page asks Gemini itself; otherwise it uses the site function
+  let handbookText = null;
+  function askAI(msgs, signal) {
+    if (!KEY) {
+      return fetch(API || '/api/hoi', { method: 'POST', headers: { 'content-type': 'application/json' }, signal, body: JSON.stringify({ messages: msgs, lang: EN ? 'en' : 'vi' }) })
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))));
+    }
+    const book = handbookText ? Promise.resolve(handbookText) : fetch('handbook.txt').then((r) => (r.ok ? r.text() : Promise.reject(new Error('handbook')))).then((t) => (handbookText = t));
+    return book.then((hb) => {
+      const rules = window.ULIS_AI_RULES || '';
+      const en = EN ? '\n\nThe student wrote in English: reply entirely in English (keep Vietnamese names of offices, buildings and documents, with a short English gloss). Same rules otherwise.' : '';
+      return fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': KEY },
+        signal,
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: `${rules}${en}\n\nSỔ TAY:\n${hb}` }] },
+          contents: msgs.slice(-8).map((m) => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.content).slice(0, 600) }] })),
+          generationConfig: { maxOutputTokens: 1400, temperature: 0.3 },
+        }),
+      }).then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d) => ({ answer: ((d.candidates && d.candidates[0] && d.candidates[0].content && d.candidates[0].content.parts) || []).map((p) => p.text || '').join(' ').trim() }));
+    });
+  }
   function aiSay(text, fallback) {
     busy = true;
     const m = bubble('bot');
@@ -357,8 +382,7 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 25000);
     const msgs = [...aiHistory, { role: 'user', content: text }];
-    fetch(API || '/api/hoi', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctrl.signal, body: JSON.stringify({ messages: msgs, lang: EN ? 'en' : 'vi' }) })
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+    askAI(msgs, ctrl.signal)
       .then((d) => {
         if (!d.answer) throw new Error('empty');
         clearTimeout(timer);
