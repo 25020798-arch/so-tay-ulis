@@ -345,7 +345,7 @@
     const tabs = $$('[data-gpa-tab]', root);
     const side = $('[data-gpa-target]', root);
     const q = (a) => side.querySelector(a);
-    const HINT = 'Đã nhập điểm ở các bảng kỳ thì ô tín chỉ đã tích lũy và CPA tự lấy theo đó (chữ mờ); gõ số vào ô để dùng số của bạn.';
+    const HINT = 'Tín chỉ đã tích lũy và CPA hiện tại tự lấy theo các bảng kỳ; gõ số vào ô để dùng số của bạn, xóa ô để quay lại tự động.';
     const ROWS = 6;
     let sheet = { cr: 0, g4: NaN };
     let year = 1;
@@ -388,12 +388,16 @@
       // Credits done and current CPA come from the term tables unless the student types their own numbers
       const accBox = q('[data-t-acc]');
       const curBox = q('[data-t-cur]');
-      accBox.placeholder = sheet.cr ? String(sheet.cr) : '70';
-      curBox.placeholder = sheet.cr ? vn(round(sheet.g4, 2), 2) : '2,80';
-      const pick = (box, auto) => (box.value.trim() !== '' ? num(box) : sheet.cr ? auto : NaN);
+      accBox.placeholder = '70';
+      curBox.placeholder = '2,80';
+      // Filled in from the term tables until the student types a number of their own (clear the box to go back to automatic)
+      const fill = (box, auto) => { if (!box.dataset.own) box.value = sheet.cr ? auto : ''; };
+      fill(accBox, String(sheet.cr));
+      fill(curBox, vn(round(sheet.g4, 2), 2));
+      const pick = (box) => (box.value.trim() !== '' ? num(box) : NaN);
       const total = num(q('[data-t-total]'));
-      const acc = pick(accBox, sheet.cr);
-      const cur = pick(curBox, round(sheet.g4, 2));
+      const acc = pick(accBox);
+      const cur = pick(curBox);
       const goal = num(q('[data-t-goal]'));
       const out = q('[data-t-out]');
       const note = q('[data-t-note]');
@@ -437,7 +441,7 @@
       tb.textContent = '';
       for (let y = 1; y <= 4; y++) {
         const inYear = list.filter((x) => Math.ceil(x.term / 2) === y);
-        const cells = [`Năm ${y}`, String(inYear.reduce((t, x) => t + x.c, 0)), show(list.filter((x) => x.term === 2 * y - 1)), show(list.filter((x) => x.term === 2 * y)), show(inYear), show(list.filter((x) => Math.ceil(x.term / 2) <= y))];
+        const cells = [`Năm ${y}`, String(inYear.reduce((t, x) => t + x.c, 0)), show(list.filter((x) => x.term === 2 * y - 1)), show(list.filter((x) => x.term === 2 * y)), show(inYear), inYear.length ? show(list.filter((x) => Math.ceil(x.term / 2) <= y)) : '–'];
         const tr = document.createElement('tr');
         if (y === year) tr.className = 'is-on';
         cells.forEach((v, i) => { const c = document.createElement(i ? 'td' : 'th'); if (!i) c.scope = 'row'; c.textContent = v; tr.append(c); });
@@ -459,7 +463,10 @@
       const box = next.querySelectorAll('input')[col];
       if (box) box.focus();
     });
-    side.addEventListener('input', target);
+    side.addEventListener('input', (e) => {
+      if (e.target.matches('[data-t-acc], [data-t-cur]')) e.target.dataset.own = e.target.value.trim() !== '' ? '1' : '';
+      target();
+    });
     $('[data-gpa-clear]', root).addEventListener('click', () => { $$('.gpa__row input', termsBox).forEach((i) => { i.value = ''; }); calc(); });
     showYear(1);
     calc();
