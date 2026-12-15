@@ -342,7 +342,9 @@
   }
 
   // Real AI answer through the Netlify function; any failure falls back to the keyword answers below.
-  const AI_ON = /^https?:$/.test(location.protocol) && !/\.github\.io$/.test(location.hostname) && !/[?&]noai/.test(location.search);
+  // Where the AI function lives: same site by default, or another host named in <meta name="ulis-api"> (GitHub Pages has no functions)
+  const API = (document.querySelector('meta[name="ulis-api"]') || {}).content || '';
+  const AI_ON = /^https?:$/.test(location.protocol) && (API || !/\.github\.io$/.test(location.hostname) && location.hostname !== 'chanvokiem.id.vn') && !/[?&]noai/.test(location.search);
   const aiHistory = [];
   function aiSay(text, fallback) {
     busy = true;
@@ -355,7 +357,7 @@
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 25000);
     const msgs = [...aiHistory, { role: 'user', content: text }];
-    fetch('/api/hoi', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctrl.signal, body: JSON.stringify({ messages: msgs, lang: EN ? 'en' : 'vi' }) })
+    fetch(API || '/api/hoi', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: ctrl.signal, body: JSON.stringify({ messages: msgs, lang: EN ? 'en' : 'vi' }) })
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
       .then((d) => {
         if (!d.answer) throw new Error('empty');
